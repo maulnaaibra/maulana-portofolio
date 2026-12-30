@@ -23,7 +23,7 @@ grant all on table public.jasa_orders to service_role;
 
 create or replace function public._jasa_pin_ok(p_pin text) returns boolean
 language sql immutable security definer set search_path=public,pg_temp as $$
-  select md5(coalesce(p_pin,'')) = '2c744dbd44f98ba5f8a2f10fdafec9b0';
+  select md5(coalesce(p_pin,'')) = '0e195fc83d34b88e9232d0a148a91838';
 $$;
 revoke all on function public._jasa_pin_ok(text) from public, anon, authenticated;
 

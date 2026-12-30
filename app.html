@@ -198,10 +198,6 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       Cek Status
     </button>
-    <button class="tab" data-tab="admin" role="tab">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      Admin
-    </button>
   </div>
 
   <!-- TAB ORDER -->
@@ -312,32 +308,6 @@
       <div class="track-result" id="trackResult"></div>
     </div>
   </section>
-
-  <!-- TAB ADMIN -->
-  <section class="panel" id="panel-admin" role="tabpanel">
-    <div class="card admin-login" id="adminLoginCard">
-      <h2>Admin Panel</h2>
-      <p class="hint">Masukkan PIN admin untuk melihat dan mengelola pesanan.</p>
-      <div class="alert err" id="adminLoginAlert"></div>
-      <div class="field">
-        <label for="adminPin">PIN Admin</label>
-        <input id="adminPin" type="password" inputmode="numeric" maxlength="20" placeholder="••••••" autocomplete="off" />
-      </div>
-      <button class="btn btn-dark full" id="adminLoginBtn" type="button">Masuk Admin</button>
-    </div>
-    <div id="adminDashboard" style="display:none">
-      <div class="admin-top">
-        <h2 style="font-size:24px;letter-spacing:-.025em">Dashboard Pesanan</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" id="adminRefreshBtn" type="button">↻ Refresh</button>
-          <button class="btn btn-outline btn-sm" id="adminLogoutBtn" type="button">Keluar</button>
-        </div>
-      </div>
-      <div class="stats" id="adminStats"></div>
-      <div class="alert err" id="adminAlert"></div>
-      <div class="orders" id="adminOrders"></div>
-    </div>
-  </section>
 </main>
 
 <footer>
@@ -353,7 +323,6 @@
   "use strict";
   const RPC_URL = "https://api.philiatracker.my.id/rest/v1/rpc/";
   const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk4NDMyNzY5LCJleHAiOjIxMTM3OTI3Njl9.KgEzLxrjku6gEEnR9PdOBwY95TqSNwS6ZYczn1-FCeo";
-  const ADMIN_PIN_KEY = "mj_admin_pin";
   const LAST_CODE_KEY = "mj_last_code";
 
   const $ = (s, root=document) => root.querySelector(s);
@@ -421,7 +390,7 @@
   }
 
   // Tabs
-  const panels = {order:"panel-order", track:"panel-track", admin:"panel-admin"};
+  const panels = {order:"panel-order", track:"panel-track"};
   function showTab(name, updateHash){
     if(!panels[name]) name = "order";
     $$(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
@@ -432,7 +401,6 @@
       if(last && !$("#trackCode").value) $("#trackCode").value = last;
       if(last && !$("#trackResult").dataset.loaded){ $("#trackCode").value = last; doTrack(); }
     }
-    if(name === "admin" && !localStorage.getItem(ADMIN_PIN_KEY)) setTimeout(()=>$("#adminPin").focus(), 50);
   }
   $$(".tab").forEach(b => b.addEventListener("click", ()=>showTab(b.dataset.tab)));
   window.addEventListener("hashchange", ()=>showTab((location.hash || "#order").slice(1), false));
@@ -561,151 +529,9 @@
   $("#trackResult").addEventListener("click", function(e){ if(e.target.closest(".js-refresh-track")) doTrack(); });
   $("#trackCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); doTrack(); } });
 
-  // ADMIN
-  let adminOrdersData = [];
-  function adminPin(){ return sessionStorage.getItem(ADMIN_PIN_KEY) || localStorage.getItem(ADMIN_PIN_KEY) || ""; }
-  function showAdminDashboard(show){
-    $("#adminLoginCard").style.display = show ? "none" : "block";
-    $("#adminDashboard").style.display = show ? "block" : "none";
-  }
-  async function loadAdmin(){
-    setAlert($("#adminAlert"), "", "err");
-    const pin = adminPin();
-    if(!pin){ showAdminDashboard(false); return; }
-    try{
-      const data = await rpc("jasa_admin_orders", {p_pin: pin});
-      adminOrdersData = Array.isArray(data) ? data : [];
-      showAdminDashboard(true);
-      renderAdmin();
-    }catch(err){
-      const msg = err.message || "Gagal memuat pesanan.";
-      if(/pin/i.test(msg)){
-        localStorage.removeItem(ADMIN_PIN_KEY); sessionStorage.removeItem(ADMIN_PIN_KEY);
-        showAdminDashboard(false);
-        setAlert($("#adminLoginAlert"), "PIN admin salah.");
-      }else{
-        setAlert($("#adminAlert"), msg);
-        showAdminDashboard(true);
-      }
-    }
-  }
-  function renderAdmin(){
-    const orders = adminOrdersData;
-    const counts = {total:orders.length, baru:0, proses:0, selesai:0};
-    orders.forEach(o=>{
-      if(o.status === "Baru") counts.baru++;
-      else if(o.status === "Selesai") counts.selesai++;
-      else if(o.status === "Dibatalkan"){}
-      else counts.proses++;
-    });
-    $("#adminStats").innerHTML =
-      '<div class="stat"><small>Total</small><b>' + counts.total + '</b></div>' +
-      '<div class="stat"><small>Baru</small><b>' + counts.baru + '</b></div>' +
-      '<div class="stat"><small>Diproses</small><b>' + counts.proses + '</b></div>' +
-      '<div class="stat"><small>Selesai</small><b>' + counts.selesai + '</b></div>';
-    if(!orders.length){
-      $("#adminOrders").innerHTML = '<div class="empty">Belum ada pesanan masuk. Kalau ada yang isi form, bakal muncul di sini.</div>';
-      return;
-    }
-    const statuses = ["Baru","Menunggu DP","Dikerjakan","Revisi","Selesai","Dibatalkan"];
-    $("#adminOrders").innerHTML = orders.map(o=>{
-      const st = o.status || "Baru";
-      const opts = statuses.map(s => '<option value="' + esc(s) + '"' + (s === st ? " selected" : "") + '>' + esc(s) + '</option>').join("");
-      return '<article class="order-item" data-kode="' + esc(o.kode) + '">' +
-        '<div class="order-item-top"><div><span class="k">' + esc(o.kode) + '</span><h3>' + esc(o.nama) + ' — ' + esc(o.layanan) + '</h3></div><span class="badge ' + statusClass(st) + '">' + esc(st) + '</span></div>' +
-        '<div class="order-meta">' +
-          '<span>📱 <a href="' + esc(waLink(o, "Halo " + o.nama + ", ini admin Muhammad Maulana. Terkait pesanan " + o.kode + " (" + o.layanan + ").")) + '" target="_blank" rel="noopener">' + esc(o.whatsapp) + '</a></span>' +
-          '<span>📅 Deadline: ' + esc(o.deadline || "-") + '</span>' +
-          '<span>💰 Budget: ' + esc(fmtRupiah(o.budget)) + '</span>' +
-          '<span>🕒 ' + esc(fmtDate(o.created_at)) + '</span>' +
-        '</div>' +
-        '<p><b>Paket:</b> ' + esc(o.paket || "-") + '</p>' +
-        '<div class="brief">' + esc(o.brief || "-") + '</div>' +
-        '<div class="admin-edit">' +
-          '<select class="ed-status" aria-label="Status">' + opts + '</select>' +
-          '<input class="ed-harga" type="number" min="0" step="1000" placeholder="Harga (Rp)" value="' + (o.harga == null ? "" : esc(o.harga)) + '" />' +
-          '<textarea class="ed-catatan full-row" placeholder="Catatan untuk client (contoh: sedang dikerjakan, menunggu file)">' + esc(o.catatan || "") + '</textarea>' +
-        '</div>' +
-        '<div class="save-row"><button class="btn btn-primary btn-sm btn-save" type="button">Simpan Perubahan</button><span class="saved-msg">✓ Tersimpan</span></div>' +
-      '</article>';
-    }).join("");
-  }
-  $("#adminOrders").addEventListener("click", async function(e){
-    const btn = e.target.closest(".btn-save");
-    if(!btn) return;
-    const item = btn.closest(".order-item");
-    const kode = item.dataset.kode;
-    const status = $(".ed-status", item).value;
-    const hargaRaw = $(".ed-harga", item).value;
-    const catatan = $(".ed-catatan", item).value.trim();
-    const pin = adminPin();
-    btn.disabled = true; const oldText = btn.textContent; btn.textContent = "Menyimpan...";
-    try{
-      const updated = await rpc("jasa_admin_update", {
-        p_pin: pin, p_kode: kode, p_status: status,
-        p_harga: hargaRaw === "" ? null : Number(hargaRaw), p_catatan: catatan
-      });
-      const idx = adminOrdersData.findIndex(o=>o.kode === kode);
-      if(idx >= 0 && updated) adminOrdersData[idx] = updated;
-      $(".saved-msg", item).classList.add("show");
-      const badge = $(".order-item-top .badge", item);
-      if(badge){ badge.textContent = status; badge.className = "badge " + statusClass(status); }
-      renderAdminStatsOnly();
-      toast("Pesanan " + kode + " diperbarui.");
-    }catch(err){
-      setAlert($("#adminAlert"), err.message || "Gagal menyimpan perubahan.");
-    }finally{
-      btn.disabled = false; btn.textContent = oldText;
-    }
-  });
-  function renderAdminStatsOnly(){
-    const orders = adminOrdersData;
-    const counts = {total:orders.length, baru:0, proses:0, selesai:0};
-    orders.forEach(o=>{
-      if(o.status === "Baru") counts.baru++;
-      else if(o.status === "Selesai") counts.selesai++;
-      else if(o.status === "Dibatalkan"){}
-      else counts.proses++;
-    });
-    $("#adminStats").innerHTML =
-      '<div class="stat"><small>Total</small><b>' + counts.total + '</b></div>' +
-      '<div class="stat"><small>Baru</small><b>' + counts.baru + '</b></div>' +
-      '<div class="stat"><small>Diproses</small><b>' + counts.proses + '</b></div>' +
-      '<div class="stat"><small>Selesai</small><b>' + counts.selesai + '</b></div>';
-  }
-  $("#adminLoginBtn").addEventListener("click", async function(){
-    setAlert($("#adminLoginAlert"), "", "err");
-    const pin = $("#adminPin").value.trim();
-    if(!pin){ setAlert($("#adminLoginAlert"), "Masukkan PIN admin dulu."); return; }
-    sessionStorage.setItem(ADMIN_PIN_KEY, pin);
-    const btn = $("#adminLoginBtn");
-    btn.disabled = true; btn.textContent = "Memeriksa...";
-    try{
-      const data = await rpc("jasa_admin_orders", {p_pin: pin});
-      adminOrdersData = Array.isArray(data) ? data : [];
-      $("#adminPin").value = "";
-      showAdminDashboard(true);
-      renderAdmin();
-      showTab("admin", false);
-    }catch(err){
-      sessionStorage.removeItem(ADMIN_PIN_KEY);
-      setAlert($("#adminLoginAlert"), err.message || "PIN admin salah.");
-    }finally{
-      btn.disabled = false; btn.textContent = "Masuk Admin";
-    }
-  });
-  $("#adminPin").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); $("#adminLoginBtn").click(); } });
-  $("#adminRefreshBtn").addEventListener("click", loadAdmin);
-  $("#adminLogoutBtn").addEventListener("click", function(){
-    localStorage.removeItem(ADMIN_PIN_KEY); sessionStorage.removeItem(ADMIN_PIN_KEY);
-    adminOrdersData = [];
-    showAdminDashboard(false);
-    toast("Udah keluar dari admin.");
-  });
-
   // init from hash
+  if((location.hash || "") === "#admin"){ location.replace("admin.html"); return; }
   showTab((location.hash || "#order").slice(1), false);
-  if(adminPin() && ((location.hash || "") === "#admin")){ loadAdmin(); } else { showAdminDashboard(false); }
 })();
 </script>
 </body>

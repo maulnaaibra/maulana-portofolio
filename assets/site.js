@@ -14,6 +14,13 @@
   window.addEventListener("scroll", syncHeader, { passive: true });
   syncHeader();
 
+  const autoVideos = document.querySelectorAll("video[autoplay]");
+  if (autoVideos.length && reduceMotion) {
+    autoVideos.forEach(function (v) {
+      try { v.removeAttribute("autoplay"); v.pause(); } catch (e) {}
+    });
+  }
+
   if (reduceMotion) return;
 
   const gsap = window.gsap;

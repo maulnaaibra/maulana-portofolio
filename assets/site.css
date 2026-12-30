@@ -806,3 +806,20 @@ button{font:inherit;color:inherit}
   .header-cta .wa-ico{width:22px;height:22px}
   .header-cta .wa-ico svg{width:13px;height:13px}
 }
+
+/* WhatsApp icon pada CTA, daftar harga, FAQ, dan footer */
+.cta-phone{display:inline-flex;align-items:center;gap:12px}
+.cta-phone .wa-ico{width:30px;height:30px}
+.cta-phone .wa-ico svg{width:16px;height:16px}
+.cta .wa-ico{background:var(--ink);color:var(--paper)}
+.cta .btn-outline:hover .wa-ico{background:var(--paper);color:var(--ink)}
+.btn-mustard .wa-ico{background:var(--ink);color:var(--paper)}
+.btn-mustard:hover .wa-ico{background:var(--paper);color:var(--ink)}
+.services-cta .wa-ico{width:18px;height:18px;margin-right:5px;vertical-align:middle}
+.services-cta .wa-ico svg{width:11px;height:11px}
+.footer-col .wa-ico{width:18px;height:18px;margin-right:6px;vertical-align:middle}
+.footer-col .wa-ico svg{width:11px;height:11px}
+@media(max-width:700px){
+  .footer-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+  .footer-col .wa-ico{width:16px;height:16px;margin-right:5px}
+}
